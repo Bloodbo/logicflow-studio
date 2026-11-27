@@ -6,6 +6,7 @@ import { PaletteSidebar } from './components/PaletteSidebar';
 import { ProjectsModal } from './components/ProjectsModal';
 import { TopToolbar } from './components/TopToolbar';
 import { TruthTableModal } from './components/TruthTableModal';
+import { HelpModal } from './components/HelpModal';
 import { COMPONENT_CATALOG, getNodeGeometry } from './engine/catalog';
 import { getAutoLabelKind, isTickableType } from './library';
 import {
@@ -120,6 +121,11 @@ export const App: React.FC = () => {
   const [clockRunning, setClockRunning] = useState<boolean>(true);
 
   const [showTruthModal, setShowTruthModal] = useState<boolean>(false);
+  // Справочник: открыт + с какого элемента (если открыли из инспектора)
+  const [showHelpModal, setShowHelpModal] = useState<boolean>(false);
+  const [helpFocusType, setHelpFocusType] = useState<string | undefined>(
+    undefined
+  );
   const [showCreateICModal, setShowCreateICModal] = useState<boolean>(false);
   const [showProjectsModal, setShowProjectsModal] = useState<boolean>(false);
   const [savedProjects, setSavedProjects] = useState<SavedProject[]>(() =>
@@ -773,6 +779,10 @@ export const App: React.FC = () => {
             showToastMessage('Не удалось собрать Word-отчёт');
           }
         }}
+        onOpenHelp={() => {
+          setHelpFocusType(undefined);
+          setShowHelpModal(true);
+        }}
       />
 
       <main className="studio-main">
@@ -820,8 +830,26 @@ export const App: React.FC = () => {
           onDuplicateSelection={handleDuplicateSelection}
           onOpenCreateICFromSelection={() => setShowCreateICModal(true)}
           onInspectIC={handleInspectIC}
+          onOpenHelpFor={(type) => {
+            setHelpFocusType(type);
+            setShowHelpModal(true);
+          }}
         />
       </main>
+
+      {showHelpModal && (
+        <HelpModal
+          initialType={helpFocusType}
+          onAddComponent={(type) => {
+            handleAddComponentFromPalette(type);
+            showToastMessage('Элемент добавлен на холст');
+          }}
+          onClose={() => {
+            setShowHelpModal(false);
+            setHelpFocusType(undefined);
+          }}
+        />
+      )}
 
       {showTruthModal && (
         <TruthTableModal

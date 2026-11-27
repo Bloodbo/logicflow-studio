@@ -18,6 +18,29 @@ export const srFfDef: ComponentDefinition = {
   shortLabel: 'SR-FF',
   category: 'memory',
   description: 'Установка S и сброс R при активном высоком уровне CLK',
+  help: {
+    // «Справочник»: как работает + видео по теме
+    principle: [
+      'RS-триггер — простейшая ячейка памяти. Пока CLK = 1:',
+      'S = 1 устанавливает Q = 1, R = 1 сбрасывает Q = 0,',
+      'S = R = 0 — хранение. Комбинация S = R = 1 запрещена',
+      '(на корпусе загорается бейдж ERR, Q̄ принудительно в 0).'
+    ].join(' '),
+    table: {
+      columns: ['CLK', 'S', 'R', 'Q(n+1)'],
+      rows: [
+        ['0', '×', '×', 'Q(n) — хранение'],
+        ['1', '0', '0', 'Q(n) — хранение'],
+        ['1', '0', '1', '0'],
+        ['1', '1', '0', '1'],
+        ['1', '1', '1', 'запрещено (ERR)'],
+      ],
+    },
+    videos: [
+      { title: 'Поиск: RS-триггер', url: 'https://www.youtube.com/results?search_query=RS-%D1%82%D1%80%D0%B8%D0%B3%D0%B3%D0%B5%D1%80+%D0%BF%D1%80%D0%B8%D0%BD%D1%86%D0%B8%D0%BF+%D1%80%D0%B0%D0%B1%D0%BE%D1%82%D1%8B' },
+      { title: 'Поиск: триггеры — лекции', url: 'https://www.youtube.com/results?search_query=%D1%82%D1%80%D0%B8%D0%B3%D0%B3%D0%B5%D1%80%D1%8B+%D1%86%D0%B8%D1%84%D1%80%D0%BE%D0%B2%D0%B0%D1%8F+%D1%81%D1%85%D0%B5%D0%BC%D0%BE%D1%82%D0%B5%D1%85%D0%BD%D0%B8%D0%BA%D0%B0' },
+    ],
+  },
 
   /* 2. ГЕОМЕТРИЯ: входы S, CLK, R слева; выходы Q и Q̄ справа */
   getGeometry: () => ({

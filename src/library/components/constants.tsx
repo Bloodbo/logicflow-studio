@@ -16,6 +16,18 @@ export const const1Def: ComponentDefinition = {
   shortLabel: '1',
   category: 'inputs',
   description: 'Постоянный высокий уровень сигнала (логическая 1)',
+  help: {
+    // «Справочник»: как работает + видео по теме
+    principle: [
+      'Постоянный высокий уровень: на выходе всегда логическая 1.',
+      'Применяется, когда нужно «подтянуть» вход к единице — например,',
+      'неиспользуемый вход сброса триггера.'
+    ].join(' '),
+    videos: [
+      { title: 'Поиск: логические уровни 0 и 1', url: 'https://www.youtube.com/results?search_query=%D0%BB%D0%BE%D0%B3%D0%B8%D1%87%D0%B5%D1%81%D0%BA%D0%B8%D0%B5+%D1%83%D1%80%D0%BE%D0%B2%D0%BD%D0%B8+%D0%BD%D0%BE%D0%BB%D1%8C+%D0%B8+%D0%B5%D0%B4%D0%B8%D0%BD%D0%B8%D1%86%D0%B0' },
+      { title: 'Поиск: уровни сигналов TTL и КМОП', url: 'https://www.youtube.com/results?search_query=TTL+%D0%BB%D0%BE%D0%B3%D0%B8%D1%87%D0%B5%D1%81%D0%BA%D0%B8%D0%B5+%D1%83%D1%80%D0%BE%D0%B2%D0%BD%D0%B8' },
+    ],
+  },
 
   getGeometry: () => ({
     width: 64,
@@ -41,6 +53,18 @@ export const const0Def: ComponentDefinition = {
   shortLabel: '0',
   category: 'inputs',
   description: 'Постоянный низкий уровень сигнала (логический 0)',
+  help: {
+    // «Справочник»: как работает + видео по теме
+    principle: [
+      'Постоянный низкий уровень: на выходе всегда логический 0 (аналог земли).',
+      'Применяется, когда нужно «прижать» вход к нулю — например,',
+      'вход переноса сумматора, когда слагаемых только два.'
+    ].join(' '),
+    videos: [
+      { title: 'Поиск: логические уровни 0 и 1', url: 'https://www.youtube.com/results?search_query=%D0%BB%D0%BE%D0%B3%D0%B8%D1%87%D0%B5%D1%81%D0%BA%D0%B8%D0%B5+%D1%83%D1%80%D0%BE%D0%B2%D0%BD%D0%B8+%D0%BD%D0%BE%D0%BB%D1%8C+%D0%B8+%D0%B5%D0%B4%D0%B8%D0%BD%D0%B8%D1%86%D0%B0' },
+      { title: 'Поиск: уровни сигналов TTL и КМОП', url: 'https://www.youtube.com/results?search_query=TTL+%D0%BB%D0%BE%D0%B3%D0%B8%D1%87%D0%B5%D1%81%D0%BA%D0%B8%D0%B5+%D1%83%D1%80%D0%BE%D0%B2%D0%BD%D0%B8' },
+    ],
+  },
 
   getGeometry: () => ({
     width: 64,

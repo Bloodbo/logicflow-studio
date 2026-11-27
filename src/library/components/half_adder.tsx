@@ -31,6 +31,28 @@ export const halfAdderDef: ComponentDefinition = {
   category: 'arithmetic',
   description:
     'Складывает два бита A и B: S = A⊕B, Cout = A·B (без входного переноса)',
+  help: {
+    // «Справочник»: как работает + видео по теме
+    principle: [
+      'Полусумматор складывает два бита A и B:',
+      'выдаёт разряд суммы S = A⊕B и перенос Cout = A·B.',
+      '«Полу» — потому что он не учитывает перенос из соседнего разряда,',
+      'поэтому для многобитного сложения нужен полный сумматор.'
+    ].join(' '),
+    table: {
+      columns: ['A', 'B', 'S', 'Cout'],
+      rows: [
+        ['0', '0', '0', '0'],
+        ['0', '1', '1', '0'],
+        ['1', '0', '1', '0'],
+        ['1', '1', '0', '1'],
+      ],
+    },
+    videos: [
+      { title: 'Поиск: полусумматор', url: 'https://www.youtube.com/results?search_query=%D0%BF%D0%BE%D0%BB%D1%83%D1%81%D1%83%D0%BC%D0%BC%D0%B0%D1%82%D0%BE%D1%80+%D1%82%D0%B0%D0%B1%D0%BB%D0%B8%D1%86%D0%B0+%D0%B8%D1%81%D1%82%D0%B8%D0%BD%D0%BD%D0%BE%D1%81%D1%82%D0%B8' },
+      { title: 'Поиск: двоичное сложение', url: 'https://www.youtube.com/results?search_query=%D0%B4%D0%B2%D0%BE%D0%B8%D1%87%D0%BD%D0%BE%D0%B5+%D1%81%D0%BB%D0%BE%D0%B6%D0%B5%D0%BD%D0%B8%D0%B5+%D0%BE%D0%B4%D0%BD%D0%BE%D1%80%D0%B0%D0%B7%D1%80%D1%8F%D0%B4%D0%BD%D0%BE%D0%B5' },
+    ],
+  },
 
   /* 2. ГЕОМЕТРИЯ: A, B слева; S и Cout справа */
   getGeometry: () => ({

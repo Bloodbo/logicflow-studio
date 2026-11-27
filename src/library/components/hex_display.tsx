@@ -42,6 +42,19 @@ export const hexDisplayDef: ComponentDefinition = {
   category: 'outputs',
   description:
     'Семисегментный индикатор со встроенным дешифратором 0..F (входы 8-4-2-1)',
+  help: {
+    // «Справочник»: как работает + видео по теме
+    principle: [
+      'HEX-индикатор со встроенным дешифратором: подайте на входы тетраду',
+      'с весами 8-4-2-1 — на экране загорится шестнадцатеричная цифра 0..F.',
+      'Аналог DCD_HEX из Multisim. Удобен для показа содержимого регистров',
+      'и счётчиков.'
+    ].join(' '),
+    videos: [
+      { title: 'Поиск: семисегментный индикатор', url: 'https://www.youtube.com/results?search_query=%D1%81%D0%B5%D0%BC%D0%B8%D1%81%D0%B5%D0%B3%D0%BC%D0%B5%D0%BD%D1%82%D0%BD%D1%8B%D0%B9+%D0%B8%D0%BD%D0%B4%D0%B8%D0%BA%D0%B0%D1%82%D0%BE%D1%80+%D0%B4%D0%B5%D1%88%D0%B8%D1%84%D1%80%D0%B0%D1%82%D0%BE%D1%80' },
+      { title: 'Поиск: DCD_HEX и индикаторы Multisim', url: 'https://www.youtube.com/results?search_query=HEX+%D0%B8%D0%BD%D0%B4%D0%B8%D0%BA%D0%B0%D1%82%D0%BE%D1%80+Multisim' },
+    ],
+  },
 
   /* 2. ГЕОМЕТРИЯ: четыре входа слева, подписи — веса разрядов */
   getGeometry: () => ({

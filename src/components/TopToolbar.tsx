@@ -1,5 +1,6 @@
 import React, { useRef } from 'react';
 import {
+  BookOpen,
   Cpu,
   Download,
   FileText,
@@ -40,6 +41,8 @@ export interface TopToolbarProps {
   onExportPng: () => void;
   onExportSvg: () => void;
   onExportWord: () => void;
+  /* Справочник по элементам (принцип + таблица + YouTube) */
+  onOpenHelp: () => void;
 }
 
 export const TopToolbar: React.FC<TopToolbarProps> = ({
@@ -63,6 +66,7 @@ export const TopToolbar: React.FC<TopToolbarProps> = ({
   onExportPng,
   onExportSvg,
   onExportWord,
+  onOpenHelp,
 }) => {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -151,6 +155,15 @@ export const TopToolbar: React.FC<TopToolbarProps> = ({
 
       {/* Analysis & Subcircuit IC Tools */}
       <div className="toolbar-group highlight-tools">
+        <button
+          type="button"
+          className="tb-btn"
+          onClick={onOpenHelp}
+          title="Справочник: принцип работы, таблица истинности и видео по каждому элементу"
+        >
+          <BookOpen size={15} />
+          <span>Справочник</span>
+        </button>
         <button
           type="button"
           className="tb-btn accent-cyan"

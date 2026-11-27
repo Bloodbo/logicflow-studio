@@ -55,6 +55,20 @@ export const customIcDef: ComponentDefinition = {
   category: 'custom',
   description:
     'Пользовательская интегральная микросхема, собранная из своей схемы',
+  help: {
+    // «Справочник»: как работает + видео по теме
+    principle: [
+      'Пользовательская микросхема: ваша подсхема упаковывается в корпус',
+      'с пинами in_N (входы, с Switch/кнопок) и out_N (выходы — с LED',
+      'и наблюдаемых пинов сумматоров). Внутрь IC можно вкладывать другие',
+      'IC (до 8 уровней). Двойной клик по корпусу на холсте открывает',
+      'внутреннюю схему.'
+    ].join(' '),
+    videos: [
+      { title: 'Поиск: как устроены цифровые микросхемы', url: 'https://www.youtube.com/results?search_query=%D0%B8%D0%BD%D1%82%D0%B5%D0%B3%D1%80%D0%B0%D0%BB%D1%8C%D0%BD%D1%8B%D0%B5+%D0%BC%D0%B8%D0%BA%D1%80%D0%BE%D1%81%D1%85%D0%B5%D0%BC%D1%8B+%D0%BB%D0%BE%D0%B3%D0%B8%D0%BA%D0%B0' },
+      { title: 'Поиск: иерархия в схемотехнике', url: 'https://www.youtube.com/results?search_query=%D0%B8%D0%B5%D1%80%D0%B0%D1%80%D1%85%D0%B8%D1%87%D0%B5%D1%81%D0%BA%D0%BE%D0%B5+%D0%BF%D1%80%D0%BE%D0%B5%D0%BA%D1%82%D0%B8%D1%80%D0%BE%D0%B2%D0%B0%D0%BD%D0%B8%D0%B5+%D1%81%D1%85%D0%B5%D0%BC' },
+    ],
+  },
 
   /* 2. ГЕОМЕТРИЯ: зависит от определения конкретной IC (сколько пинов) */
   getGeometry: (node, icMap) => buildICGeometry(node.icId ? icMap?.[node.icId] : undefined),

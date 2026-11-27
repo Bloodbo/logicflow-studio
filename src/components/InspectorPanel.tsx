@@ -1,5 +1,5 @@
 import React from 'react';
-import { Copy, Cpu, ExternalLink, Info, Sliders, Trash2 } from 'lucide-react';
+import { BookOpen, Copy, Cpu, ExternalLink, Info, Sliders, Trash2 } from 'lucide-react';
 import { getNodeGeometry } from '../engine/catalog';
 import { getDefinition } from '../library';
 import {
@@ -22,6 +22,8 @@ export interface InspectorPanelProps {
   onDuplicateSelection: () => void;
   onOpenCreateICFromSelection: () => void;
   onInspectIC: (icId: string) => void;
+  /** Открыть справочник на описании этого типа элемента. */
+  onOpenHelpFor?: (type: string) => void;
 }
 
 const LED_COLORS: { key: LedColor; label: string; hex: string }[] = [
@@ -45,6 +47,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
   onDuplicateSelection,
   onOpenCreateICFromSelection,
   onInspectIC,
+  onOpenHelpFor,
 }) => {
   const selectedNodes = graph.nodes.filter((n) => selectedNodeIds.has(n.id));
   const selectedWire = selectedWireId
@@ -279,6 +282,16 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
           )}
 
           <div className="inspector-actions-stack">
+            {onOpenHelpFor && (
+              <button
+                type="button"
+                className="btn-secondary full-w"
+                onClick={() => onOpenHelpFor(node.type)}
+                title="Принцип работы, таблица истинности и видео по этому элементу"
+              >
+                <BookOpen size={14} /> Справка по элементу
+              </button>
+            )}
             {node.type === 'CUSTOM_IC' && node.icId && (
               <button
                 type="button"

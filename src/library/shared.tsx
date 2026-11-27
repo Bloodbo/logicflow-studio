@@ -23,7 +23,12 @@ import {
   NodeRuntimeState,
   PinDef,
 } from '../types/circuit';
-import { ComponentDefinition, NodeGeometry, RenderContext } from './types';
+import {
+  ComponentDefinition,
+  HelpDoc,
+  NodeGeometry,
+  RenderContext,
+} from './types';
 
 /* ============================================================================
  *  ANSI-обводка вентиля. Форма корпуса задаётся параметром shape:
@@ -275,6 +280,8 @@ export interface GateConfig {
   multiInput?: boolean;
   /** надпись на корпусе (BUF, NOT, AND...) */
   symbol: string;
+  /** справка для «Справочника» (таблица истинности генерируется сама) */
+  help?: HelpDoc;
 }
 
 export function createGateDefinition(config: GateConfig): ComponentDefinition {
@@ -289,6 +296,7 @@ export function createGateDefinition(config: GateConfig): ComponentDefinition {
     doubleCurve,
     multiInput,
     symbol,
+    help,
   } = config;
 
   /* --- ГЕОМЕТРИЯ: пины по числу входов --- */
@@ -394,6 +402,7 @@ export function createGateDefinition(config: GateConfig): ComponentDefinition {
     category: 'gates',
     description,
     defaultProps: multiInput ? ({ inputCount: 2 } as NodeProperties) : undefined,
+    help,
     getGeometry,
     evaluate: (
       node: CircuitNode,
