@@ -2,7 +2,9 @@ import React, { useRef } from 'react';
 import {
   Cpu,
   Download,
+  FileText,
   FolderOpen,
+  Image,
   Pause,
   Play,
   Redo2,
@@ -34,6 +36,10 @@ export interface TopToolbarProps {
   onQuickSave: () => void;
   onExportJson: () => void;
   onImportJsonFile: (file: File) => void;
+  /* Экспорт для отчёта (требование научрука: картинки + Word) */
+  onExportPng: () => void;
+  onExportSvg: () => void;
+  onExportWord: () => void;
 }
 
 export const TopToolbar: React.FC<TopToolbarProps> = ({
@@ -54,6 +60,9 @@ export const TopToolbar: React.FC<TopToolbarProps> = ({
   onQuickSave,
   onExportJson,
   onImportJsonFile,
+  onExportPng,
+  onExportSvg,
+  onExportWord,
 }) => {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -159,6 +168,35 @@ export const TopToolbar: React.FC<TopToolbarProps> = ({
         >
           <Cpu size={15} />
           <span>Создать IC</span>
+        </button>
+      </div>
+
+      {/* Export for report (PNG / SVG / Word) */}
+      <div className="toolbar-group report-export">
+        <button
+          type="button"
+          className="tb-btn icon-only"
+          onClick={onExportPng}
+          title="Скачать чертёж схемы как PNG-картинку (для вставки в отчёт)"
+        >
+          <Image size={15} />
+        </button>
+        <button
+          type="button"
+          className="tb-btn icon-only"
+          onClick={onExportSvg}
+          title="Скачать чертёж как векторный SVG (не теряет качество при печати)"
+        >
+          <Download size={15} />
+        </button>
+        <button
+          type="button"
+          className="tb-btn accent-amber"
+          onClick={onExportWord}
+          title="Скачать готовый Word-отчёт (.docx): схема, перечень элементов, таблица истинности, формулы"
+        >
+          <FileText size={15} />
+          <span>Отчёт Word</span>
         </button>
       </div>
 

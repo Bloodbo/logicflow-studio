@@ -8,6 +8,11 @@ import { TopToolbar } from './components/TopToolbar';
 import { TruthTableModal } from './components/TruthTableModal';
 import { COMPONENT_CATALOG, getNodeGeometry } from './engine/catalog';
 import { getAutoLabelKind, isTickableType } from './library';
+import {
+  exportSchemePng,
+  exportSchemeSvg,
+  exportWordReport,
+} from './export/exportReport';
 import { applySimulationStates, simulateCircuit } from './engine/simulator';
 import { DemoPreset } from './presets/demoCircuits';
 import {
@@ -742,6 +747,32 @@ export const App: React.FC = () => {
           showToastMessage('Схема экспортирована в файл .logic.json');
         }}
         onImportJsonFile={handleImportJsonFile}
+        onExportPng={async () => {
+          try {
+            await exportSchemePng(graph, icMap, projectName, {
+              wireValues: simulation.wireValues,
+            });
+            showToastMessage('Чертёж схемы сохранён в PNG');
+          } catch {
+            showToastMessage('Не удалось создать PNG');
+          }
+        }}
+        onExportSvg={() => {
+          exportSchemeSvg(graph, icMap, projectName, {
+            wireValues: simulation.wireValues,
+          });
+          showToastMessage('Чертёж схемы сохранён в SVG');
+        }}
+        onExportWord={async () => {
+          try {
+            await exportWordReport(graph, icMap, projectName, {
+              wireValues: simulation.wireValues,
+            });
+            showToastMessage('Word-отчёт собран: схема, таблица, формулы');
+          } catch {
+            showToastMessage('Не удалось собрать Word-отчёт');
+          }
+        }}
       />
 
       <main className="studio-main">
