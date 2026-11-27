@@ -1,6 +1,7 @@
 import React from 'react';
 import { Copy, Cpu, ExternalLink, Info, Sliders, Trash2 } from 'lucide-react';
-import { COMPONENT_CATALOG, getNodeGeometry } from '../engine/catalog';
+import { getNodeGeometry } from '../engine/catalog';
+import { getDefinition } from '../library';
 import {
   CircuitGraph,
   CircuitNode,
@@ -138,27 +139,16 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
 
   if (selectedNodes.length === 1) {
     const node: CircuitNode = selectedNodes[0];
-    const meta = COMPONENT_CATALOG.find((c) => c.type === node.type);
+    const meta = getDefinition(node.type);
     const icDef = node.type === 'CUSTOM_IC' && node.icId ? icMap[node.icId] : undefined;
     const geom = getNodeGeometry(node, icMap);
     const pinValues = simulation.pinValues[node.id] ?? {};
 
-    const supportsInputCount =
-      node.type === 'AND' ||
-      node.type === 'NAND' ||
-      node.type === 'OR' ||
-      node.type === 'NOR' ||
-      node.type === 'XOR' ||
-      node.type === 'XNOR';
-
-    const supportsLabel =
-      node.type === 'SWITCH' ||
-      node.type === 'BUTTON' ||
-      node.type === 'CLOCK' ||
-      node.type === 'LED' ||
-      node.type === 'SR_FF' ||
-      node.type === 'D_FF' ||
-      node.type === 'JK_FF';
+    /* Какие блоки настроек показывать — решает сам элемент:
+     * список inspector лежит в его файле в библиотеке. */
+    const fields = meta?.inspector ?? [];
+    const supportsLabel = fields.includes('label');
+    const supportsInputCount = fields.includes('inputCount');
 
     return (
       <aside className="inspector-panel">
@@ -189,7 +179,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
             </div>
           )}
 
-          {node.type === 'LABEL' && (
+          {fields.includes('noteText') && (
             <div className="prop-group">
               <label>Текст заметки на схеме</label>
               <textarea
@@ -222,7 +212,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
             </div>
           )}
 
-          {node.type === 'LED' && (
+          {fields.includes('ledColor') && (
             <div className="prop-group">
               <label>Цвет свечения индикатора</label>
               <div className="color-swatch-row">
@@ -242,7 +232,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
             </div>
           )}
 
-          {node.type === 'CLOCK' && (
+          {fields.includes('frequency') && (
             <div className="prop-group">
               <label>Частота тактового генератора</label>
               <div className="freq-grid">

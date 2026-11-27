@@ -18,6 +18,8 @@ export type ComponentType =
   | 'CONST_0'
   | GateType
   | FlipFlopType
+  | 'HALF_ADDER'
+  | 'FULL_ADDER'
   | 'LED'
   | 'SEG7'
   | 'HEX_DISPLAY'
@@ -27,6 +29,7 @@ export type ComponentType =
 export type ComponentCategory =
   | 'inputs'
   | 'gates'
+  | 'arithmetic'
   | 'memory'
   | 'outputs'
   | 'misc'
@@ -96,6 +99,9 @@ export interface ICPinMap {
   pinId: string;
   label: string;
   sourceNodeId: string;
+  /** С какого пина внутреннего узла снимается сигнал. По умолчанию 'in'
+   *  (индикатор LED); для пиновых выходов (например, S сумматора) — 's' и т.п. */
+  sourcePinId?: string;
 }
 
 export interface ICDefinition {

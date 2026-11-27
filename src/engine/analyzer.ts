@@ -1,10 +1,19 @@
 import { CircuitGraph, CircuitNode, ICDefinition } from '../types/circuit';
 import { simulateCircuit } from './simulator';
+import {
+  getDefinition,
+  getObservedPins,
+  isInputSourceType,
+  isSequentialType,
+} from '../library';
 
 export type FormulaNotation = 'math' | 'eng' | 'code';
 
 export interface AnalyzedPin {
   nodeId: string;
+  /** Пин узла, с которого снимается сигнал (у LED это 'in',
+   *  у сумматора — 's' и 'cout'). */
+  pinId: string;
   label: string;
 }
 
@@ -70,26 +79,33 @@ const NOTATION_OPS: Record<FormulaNotation, Operators> = {
   },
 };
 
-function deduplicateLabels(
-  nodes: CircuitNode[],
+/**
+ * Дедупликация подписей пинов: одинаковым именам добавляются суффиксы _2, _3.
+ * Пустая подпись получает имя по шаблону fallbackPrefix + номер (X1, Y2...).
+ */
+function deduplicatePinLabels(
+  pins: { nodeId: string; pinId: string; label: string }[],
   fallbackPrefix: string
 ): AnalyzedPin[] {
   const used = new Set<string>();
-  return nodes.map((node, idx) => {
-    const raw = (node.properties.label?.trim() || `${fallbackPrefix}${idx + 1}`).replace(
-      /\s+/g,
-      '_'
-    );
+  return pins.map((pin, idx) => {
+    const raw = (
+      pin.label.trim() ||
+      `${fallbackPrefix}${idx + 1}`
+    ).replace(/\s+/g, '_');
     let candidate = raw;
     let suffix = 2;
     while (used.has(candidate)) {
       candidate = `${raw}_${suffix++}`;
     }
     used.add(candidate);
-    return { nodeId: node.id, label: candidate };
+    return { nodeId: pin.nodeId, pinId: pin.pinId, label: candidate };
   });
 }
 
+/** Есть ли в схеме последовательностные элементы (тактовые, триггеры)?
+ *  Список типов не зашит — спрашиваем у библиотеки флаг sequential;
+ *  микросхемы проверяем рекурсивно (триггер может быть внутри IC). */
 function graphHasSequential(
   graph: CircuitGraph,
   icMap: Record<string, ICDefinition>,
@@ -97,12 +113,7 @@ function graphHasSequential(
 ): boolean {
   if (depth > 8) return false;
   for (const n of graph.nodes) {
-    if (
-      n.type === 'CLOCK' ||
-      n.type === 'SR_FF' ||
-      n.type === 'D_FF' ||
-      n.type === 'JK_FF'
-    ) {
+    if (isSequentialType(n.type)) {
       return true;
     }
     if (n.type === 'CUSTOM_IC' && n.icId && icMap[n.icId]) {
@@ -164,6 +175,20 @@ function buildStructuralAst(
     (w) => w.toNodeId === targetNodeId && w.toPinId === targetPinId
   );
   if (!wire) {
+    // Пин без входящего провода: если это наблюдаемый выход самого
+    // элемента (S/Cout сумматора), «назад» идти некуда — показываем
+    // имя сигнала чёрного ящика (FA.S); иначе — константа 0.
+    const selfNode = graph.nodes.find((n) => n.id === targetNodeId);
+    const selfDef = selfNode ? getDefinition(selfNode.type) : undefined;
+    if (selfNode && selfDef?.observedPins?.includes(targetPinId)) {
+      const pinLabel =
+        getObservedPins(selfNode).find((p) => p.pinId === targetPinId)
+          ?.label ?? targetPinId.toUpperCase();
+      return {
+        kind: 'state',
+        name: `${selfDef.shortLabel}.${pinLabel}`,
+      };
+    }
     return { kind: 'const', value: false };
   }
 
@@ -180,27 +205,34 @@ function buildStructuralAst(
     return { kind: 'const', value: false };
   }
 
-  switch (srcNode.type) {
-    case 'SWITCH':
-    case 'BUTTON':
-      return {
-        kind: 'var',
-        name: inputLabelMap.get(srcNode.id) ?? srcNode.properties.label ?? 'X',
-      };
-    case 'CONST_1':
-      return { kind: 'const', value: true };
-    case 'CONST_0':
-      return { kind: 'const', value: false };
-    case 'CLOCK':
-      return { kind: 'state', name: srcNode.properties.label || 'CLK' };
-    case 'SR_FF':
-    case 'D_FF':
-    case 'JK_FF': {
-      const base = `${srcNode.type.replace('_FF', '')}(${wire.fromPinId === 'nq' ? 'Q̄' : 'Q'})`;
-      return { kind: 'state', name: base };
-    }
-    case 'BUFFER':
-      return buildStructuralAst(
+  /* Спрашиваем у библиотеки, чем является элемент-источник провода.
+   * Раньше здесь был switch по всем типам; теперь правила общие: */
+  const srcDef = getDefinition(srcNode.type);
+
+  // 1) Источник сигнала (Switch, кнопка) — переменная формулы
+  if (srcDef?.isInputSource) {
+    return {
+      kind: 'var',
+      name: inputLabelMap.get(srcNode.id) ?? srcNode.properties.label ?? 'X',
+    };
+  }
+
+  // 2) Константы
+  if (srcNode.type === 'CONST_1') return { kind: 'const', value: true };
+  if (srcNode.type === 'CONST_0') return { kind: 'const', value: false };
+
+  // 3) Последовательностные (Clock, триггеры) — «переменная состояния»
+  if (srcDef?.sequential) {
+    const base = srcNode.properties.label?.trim() || srcDef.shortLabel;
+    const pinSuffix =
+      wire.fromPinId === 'nq' ? '(Q̄)' : wire.fromPinId === 'q' ? '(Q)' : '';
+    return { kind: 'state', name: `${base}${pinSuffix}` };
+  }
+
+  // 4) Элемент с формулой (вентили): операция из def.ast над входами
+  if (srcDef?.ast) {
+    if (srcDef.ast.kind === 'buffer') {
+      const child = buildStructuralAst(
         graph,
         srcNode.id,
         'in0',
@@ -209,58 +241,29 @@ function buildStructuralAst(
         nextVisited,
         depth
       );
-    case 'NOT':
-      return {
-        kind: 'not',
-        args: [
-          buildStructuralAst(
-            graph,
-            srcNode.id,
-            'in0',
-            inputLabelMap,
-            icMap,
-            nextVisited,
-            depth
-          ),
-        ],
-      };
-    case 'AND':
-    case 'NAND':
-    case 'OR':
-    case 'NOR':
-    case 'XOR':
-    case 'XNOR': {
-      const count = srcNode.properties.inputCount ?? 2;
-      const children: ExprAst[] = [];
-      for (let i = 0; i < count; i++) {
-        children.push(
-          buildStructuralAst(
-            graph,
-            srcNode.id,
-            `in${i}`,
-            inputLabelMap,
-            icMap,
-            nextVisited,
-            depth
-          )
-        );
-      }
-      const baseKind =
-        srcNode.type === 'AND' || srcNode.type === 'NAND'
-          ? 'and'
-          : srcNode.type === 'OR' || srcNode.type === 'NOR'
-            ? 'or'
-            : 'xor';
-      const core: ExprAst = { kind: baseKind, args: children };
-      if (
-        srcNode.type === 'NAND' ||
-        srcNode.type === 'NOR' ||
-        srcNode.type === 'XNOR'
-      ) {
-        return { kind: 'not', args: [core] };
-      }
-      return core;
+      return srcDef.ast.inverted ? { kind: 'not', args: [child] } : child;
     }
+    const count = srcNode.properties.inputCount ?? 2;
+    const children: ExprAst[] = [];
+    for (let i = 0; i < count; i++) {
+      children.push(
+        buildStructuralAst(
+          graph,
+          srcNode.id,
+          `in${i}`,
+          inputLabelMap,
+          icMap,
+          nextVisited,
+          depth
+        )
+      );
+    }
+    const core: ExprAst = { kind: srcDef.ast.kind, args: children };
+    return srcDef.ast.inverted ? { kind: 'not', args: [core] } : core;
+  }
+
+  // 5) Остальное — обрабатывается ниже (CUSTOM_IC) либо «чёрный ящик»
+  switch (srcNode.type) {
     case 'CUSTOM_IC': {
       const def = srcNode.icId ? icMap[srcNode.icId] : undefined;
       if (!def || depth >= 6) {
@@ -293,7 +296,7 @@ function buildStructuralAst(
       const innerAst = buildStructuralAst(
         def.graph,
         outPin.sourceNodeId,
-        'in',
+        outPin.sourcePinId ?? 'in',
         subInputLabels,
         icMap,
         new Set(),
@@ -311,8 +314,20 @@ function buildStructuralAst(
       };
       return substitute(innerAst);
     }
-    default:
+    default: {
+      // Элемент без формулы (сумматор и подобные «чёрные ящики»).
+      // Показываем честное имя сигнала — FA.S / HA.Cout, а не «0»:
+      // канонические СДНФ/СКНФ и минимизация строятся по таблице истинности
+      // и остаются корректными.
+      const boxDef = getDefinition(srcNode.type);
+      if (boxDef) {
+        const pinLabel =
+          getObservedPins(srcNode).find((p) => p.pinId === wire.fromPinId)
+            ?.label ?? wire.fromPinId.toUpperCase();
+        return { kind: 'state', name: `${boxDef.shortLabel}.${pinLabel}` };
+      }
       return { kind: 'const', value: false };
+    }
   }
 }
 
@@ -532,23 +547,39 @@ export function analyzeCircuit(
   graph: CircuitGraph,
   icMap: Record<string, ICDefinition> = {}
 ): CircuitAnalysis {
+  /* Входы схемы — элементы-источники (флаг isInputSource у Switch/Button). */
   const inputNodes = graph.nodes
-    .filter((n) => n.type === 'SWITCH' || n.type === 'BUTTON')
+    .filter((n) => isInputSourceType(n.type))
     .sort((a, b) => a.y - b.y || a.x - b.x);
 
-  const outputNodes = graph.nodes
-    .filter((n) => n.type === 'LED')
-    .sort((a, b) => a.y - b.y || a.x - b.x);
+  /* Выходы схемы — наблюдаемые пины элементов (флаг observedPins):
+   * у светодиода это его вход 'in', у сумматоров — 's' и 'cout'. */
+  const outputPins: { nodeId: string; pinId: string; label: string }[] = [];
+  const nodesByPos = [...graph.nodes].sort(
+    (a, b) => a.y - b.y || a.x - b.x
+  );
+  for (const node of nodesByPos) {
+    for (const p of getObservedPins(node)) {
+      outputPins.push({ nodeId: node.id, pinId: p.pinId, label: p.label });
+    }
+  }
 
-  const inputs = deduplicateLabels(inputNodes, 'X');
-  const outputs = deduplicateLabels(outputNodes, 'Y');
+  const inputs = deduplicatePinLabels(
+    inputNodes.map((n) => ({
+      nodeId: n.id,
+      pinId: 'out',
+      label: n.properties.label ?? '',
+    })),
+    'X'
+  );
+  const outputs = deduplicatePinLabels(outputPins, 'Y');
   const hasSequentialElements = graphHasSequential(graph, icMap);
 
   if (inputs.length === 0) {
     return {
       canBuildTable: false,
       reason:
-        'На схеме нет входных переключателей («Switch» или «Button»). Добавьте входы для построения таблицы истинности.',
+        'На схеме нет входных элементов («Переключатель» или «Кнопка»). Добавьте входы для построения таблицы истинности.',
       hasSequentialElements,
       inputs,
       outputs,
@@ -561,7 +592,7 @@ export function analyzeCircuit(
     return {
       canBuildTable: false,
       reason:
-        'На схеме нет выходных индикаторов («Светодиод / LED»). Подключите хотя бы один LED для анализа выходов.',
+        'На схеме нет наблюдаемых выходов (светодиод LED или сумматор). Подключите хотя бы один выход для анализа схемы.',
       hasSequentialElements,
       inputs,
       outputs,
@@ -615,7 +646,7 @@ export function analyzeCircuit(
     );
 
     const outputValues = outputs.map((out) =>
-      Boolean(sim.pinValues[out.nodeId]?.in)
+      Boolean(sim.pinValues[out.nodeId]?.[out.pinId])
     );
 
     rows.push({
@@ -628,10 +659,12 @@ export function analyzeCircuit(
 
   const notations: FormulaNotation[] = ['math', 'eng', 'code'];
   const formulas: OutputFormulaSet[] = outputs.map((out, outIdx) => {
+    // Структурная формула: раскрываем цепочку от наблюдаемого пина
+    // (у LED это его вход 'in', у сумматора — 's'/'cout')
     const ast = buildStructuralAst(
       graph,
       out.nodeId,
-      'in',
+      out.pinId,
       inputLabelMap,
       icMap,
       new Set()

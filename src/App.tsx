@@ -7,6 +7,7 @@ import { ProjectsModal } from './components/ProjectsModal';
 import { TopToolbar } from './components/TopToolbar';
 import { TruthTableModal } from './components/TruthTableModal';
 import { COMPONENT_CATALOG, getNodeGeometry } from './engine/catalog';
+import { getAutoLabelKind, isTickableType } from './library';
 import { applySimulationStates, simulateCircuit } from './engine/simulator';
 import { DemoPreset } from './presets/demoCircuits';
 import {
@@ -39,10 +40,13 @@ function makeId(prefix: string): string {
     .slice(2, 6)}`;
 }
 
-function nextSwitchLabel(nodes: CircuitNode[]): string {
+/* Автоподписи: какие элементы считать «входами» (буквы A, B, C...)
+ * и «выходами» (Y, Y1...) — спрашиваем у библиотеки (флаг autoLabel),
+ * а не зашиваем список типов здесь. */
+function nextInputLabel(nodes: CircuitNode[]): string {
   const used = new Set(
     nodes
-      .filter((n) => n.type === 'SWITCH' || n.type === 'BUTTON')
+      .filter((n) => getAutoLabelKind(n.type) === 'input')
       .map((n) => n.properties.label?.trim().toUpperCase())
       .filter(Boolean)
   );
@@ -53,17 +57,17 @@ function nextSwitchLabel(nodes: CircuitNode[]): string {
   return `X${nodes.length + 1}`;
 }
 
-function nextLedLabel(nodes: CircuitNode[]): string {
-  const leds = nodes.filter((n) => n.type === 'LED');
-  if (leds.length === 0) return 'Y';
+function nextOutputLabel(nodes: CircuitNode[]): string {
+  const outs = nodes.filter((n) => getAutoLabelKind(n.type) === 'output');
+  if (outs.length === 0) return 'Y';
   const used = new Set(
-    leds.map((n) => n.properties.label?.trim().toUpperCase()).filter(Boolean)
+    outs.map((n) => n.properties.label?.trim().toUpperCase()).filter(Boolean)
   );
   for (let i = 1; i <= 32; i++) {
     const candidate = i === 1 && !used.has('Y') ? 'Y' : `Y${i}`;
     if (!used.has(candidate)) return candidate;
   }
-  return `OUT${leds.length + 1}`;
+  return `OUT${outs.length + 1}`;
 }
 
 export const App: React.FC = () => {
@@ -184,17 +188,19 @@ export const App: React.FC = () => {
   }, [customICs]);
 
   // Real-time Clock Pulse Scheduler
+  // Какие элементы «тикают» — решает библиотека (флаг tickable):
+  // сейчас это Clock, но новый автотактируемый элемент заработает сам.
   useEffect(() => {
     if (!clockRunning) return;
     const timer = setInterval(() => {
       const current = graphRef.current;
-      const clocks = current.nodes.filter((n) => n.type === 'CLOCK');
+      const clocks = current.nodes.filter((n) => isTickableType(n.type));
       if (clocks.length === 0) return;
 
       const now = performance.now();
       let anyFlipped = false;
       const updatedNodes = current.nodes.map((node) => {
-        if (node.type !== 'CLOCK') return node;
+        if (!isTickableType(node.type)) return node;
         const hz = Math.max(0.25, node.properties.frequencyHz ?? 1);
         const halfPeriodMs = 1000 / (2 * hz);
         const last = lastClockFlipRef.current[node.id] ?? 0;
@@ -223,7 +229,7 @@ export const App: React.FC = () => {
   const handleStepClock = useCallback(() => {
     setClockRunning(false);
     const current = graphRef.current;
-    const hasClocks = current.nodes.some((n) => n.type === 'CLOCK');
+    const hasClocks = current.nodes.some((n) => isTickableType(n.type));
     if (!hasClocks) {
       showToastMessage('Добавьте элемент «Генератор тактов (Clock)» для пошагового тактирования');
       return;
@@ -231,7 +237,7 @@ export const App: React.FC = () => {
 
     // Rising edge (0 -> 1)
     const highNodes = current.nodes.map((n) =>
-      n.type === 'CLOCK' ? { ...n, state: { ...n.state, value: true } } : n
+      isTickableType(n.type) ? { ...n, state: { ...n.state, value: true } } : n
     );
     evaluateAndCommit({ nodes: highNodes, wires: current.wires });
 
@@ -239,7 +245,7 @@ export const App: React.FC = () => {
     setTimeout(() => {
       const latest = graphRef.current;
       const lowNodes = latest.nodes.map((n) =>
-        n.type === 'CLOCK' ? { ...n, state: { ...n.state, value: false } } : n
+        isTickableType(n.type) ? { ...n, state: { ...n.state, value: false } } : n
       );
       evaluateAndCommit({ nodes: lowNodes, wires: latest.wires });
     }, 150);
@@ -298,10 +304,13 @@ export const App: React.FC = () => {
       const meta = COMPONENT_CATALOG.find((c) => c.type === type);
       const props: NodeProperties = { ...(meta?.defaultProps ?? {}) };
 
-      if (type === 'SWITCH') {
-        props.label = nextSwitchLabel(graphRef.current.nodes);
-      } else if (type === 'LED') {
-        props.label = nextLedLabel(graphRef.current.nodes);
+      // автоподпись по флагу элемента: входы получают A, B, C...,
+      // выходы — Y, Y1, Y2...
+      const labelKind = getAutoLabelKind(type);
+      if (labelKind === 'input') {
+        props.label = nextInputLabel(graphRef.current.nodes);
+      } else if (labelKind === 'output') {
+        props.label = nextOutputLabel(graphRef.current.nodes);
       }
 
       return {

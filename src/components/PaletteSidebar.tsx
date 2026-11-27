@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { Cpu, Plus, Search, Trash2 } from 'lucide-react';
 import {
   CATEGORY_LABELS,
+  CATEGORY_ORDER,
   CatalogItemMeta,
   COMPONENT_CATALOG,
 } from '../engine/catalog';
@@ -15,15 +16,6 @@ export interface PaletteSidebarProps {
   onLoadICIntoEditor: (ic: ICDefinition) => void;
 }
 
-const CATEGORY_ORDER: ComponentCategory[] = [
-  'inputs',
-  'gates',
-  'memory',
-  'outputs',
-  'custom',
-  'misc',
-];
-
 export const PaletteSidebar: React.FC<PaletteSidebarProps> = ({
   customICs,
   onAddComponent,
@@ -35,14 +27,10 @@ export const PaletteSidebar: React.FC<PaletteSidebarProps> = ({
 
   const filteredByCategory = useMemo(() => {
     const q = query.trim().toLowerCase();
-    const grouped: Record<ComponentCategory, CatalogItemMeta[]> = {
-      inputs: [],
-      gates: [],
-      memory: [],
-      outputs: [],
-      custom: [],
-      misc: [],
-    };
+    // Заготовка секций по ВСЕМ категориям (порядок — из библиотеки,
+    // поэтому новая категория попадает в палитру автоматически).
+    const grouped = {} as Record<ComponentCategory, CatalogItemMeta[]>;
+    for (const cat of CATEGORY_ORDER) grouped[cat] = [];
 
     for (const item of COMPONENT_CATALOG) {
       if (

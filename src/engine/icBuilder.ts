@@ -1,4 +1,5 @@
 import { CircuitGraph, CircuitNode, ICDefinition, ICPinMap } from '../types/circuit';
+import { getObservedPins, isInputSourceType } from '../library';
 
 export interface CreateICParams {
   name: string;
@@ -31,12 +32,15 @@ export function validateICCandidate(
     (w) => nodeIdSet.has(w.fromNodeId) && nodeIdSet.has(w.toNodeId)
   );
 
+  /* Входы и выходы микросхемы — по флагам библиотеки:
+   * источники сигнала (Switch/кнопка) становятся пинами входов,
+   * наблюдаемые пины (LED 'in', у сумматоров 's'/'cout') — пинами выходов. */
   const inputNodes = nodes
-    .filter((n) => n.type === 'SWITCH' || n.type === 'BUTTON')
+    .filter((n) => isInputSourceType(n.type))
     .sort((a, b) => a.y - b.y || a.x - b.x);
 
   const outputNodes = nodes
-    .filter((n) => n.type === 'LED')
+    .filter((n) => getObservedPins(n).length > 0)
     .sort((a, b) => a.y - b.y || a.x - b.x);
 
   if (inputNodes.length === 0) {
@@ -54,7 +58,7 @@ export function validateICCandidate(
     return {
       ok: false,
       error:
-        'Для создания микросхемы добавьте хотя бы один выходной элемент («Светодиод»).',
+        'Для создания микросхемы добавьте хотя бы один выходной элемент («Светодиод» или сумматор).',
       inputNodes,
       outputNodes,
       subgraph: { nodes, wires },
@@ -81,11 +85,20 @@ export function buildICDefinition(params: CreateICParams): ICDefinition {
     sourceNodeId: node.id,
   }));
 
-  const outputs: ICPinMap[] = validation.outputNodes.map((node, index) => ({
-    pinId: `out_${index}`,
-    label: (node.properties.label?.trim() || `OUT${index + 1}`).slice(0, 8),
-    sourceNodeId: node.id,
-  }));
+  /* Выходы: у элемента может быть несколько наблюдаемых пинов
+   * (у сумматора — S и Cout), каждый станет отдельной ножкой корпуса. */
+  const outputs: ICPinMap[] = [];
+  for (const node of validation.outputNodes) {
+    const observed = getObservedPins(node);
+    for (const p of observed) {
+      outputs.push({
+        pinId: `out_${outputs.length}`,
+        label: (p.label.trim() || `OUT${outputs.length + 1}`).slice(0, 8),
+        sourceNodeId: node.id,
+        sourcePinId: p.pinId,
+      });
+    }
+  }
 
   // Cleanly reset volatile runtime states inside packaged subcircuit definition
   const cleanNodes: CircuitNode[] = validation.subgraph.nodes.map((n) => ({
